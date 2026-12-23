@@ -6,7 +6,7 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { type Score, sound } from "./sound"
 
-const FPS = 60, STILL = 16.3, SPLIT = 4 // browsers that draw at the same time
+const FPS = 60, STILL = 17.5, SPLIT = 4 // browsers that draw at the same time
 const BAR = 87 // what Chrome takes from the height of its window
 const root = join(import.meta.dir, ".."), frames = join(root, "build/frames"), media = join(root, "media")
 const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -54,6 +54,6 @@ if (process.argv[2] !== "sound") {
   await $`ffmpeg -v error -y ${row} -filter_complex ${`${moments.map((_, n) => `[${n}]crop=356:680:782:70,pad=360:680:2:0:color=0x2b2224[p${n}]`).join(";")};${moments.map((_, n) => `[p${n}]`).join("")}hstack=8,scale=1920:-1`} ${media}/drop.png`
   const gif = (width: number, fps: number) => `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none`
   await $`ffmpeg -v error -y -ss ${score.close - 1.6} -to ${lands + 1.1} -i ${silent} -vf ${gif(960, 25)} ${media}/drop.gif`
-  await $`ffmpeg -v error -y -ss 1 -i ${silent} -vf ${gif(960, 20)} ${media}/blood-mono.gif`
+  await $`ffmpeg -v error -y -ss 1.8 -i ${silent} -vf ${gif(960, 20)} ${media}/blood-mono.gif`
 }
 await $`ffmpeg -v error -y -i ${silent} -i ${wav} -c:v copy -c:a aac -b:a 192k -movflags +faststart ${mp4}`

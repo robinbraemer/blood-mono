@@ -18,6 +18,7 @@ let CODE = "", times = [], DROPS, ride = []
 const $ = (id) => document.getElementById(id), clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, x) => a + (b - a) * x
 const glide = (x) => (x = clamp(x), x * x * x * (x * (6 * x - 15) + 10))
 const TYPED = 4.6, BLEEDS = 4.7, NEAR = 9, TEARS = 9.8, CUT = 13.3, END = 17.9, LOOP = 4.6 // seconds, LOOP from one drop to the next
+const INTRO = 1.2, TEASER = 16.2 // the film opens with a moment from its end, so that its first picture is a good one
 const LEFT = 150, TOP = 230, SIZE = 50, CW = .6 * SIZE, LH = 1.75 * SIZE, BASE = LH / 2 + .355 * SIZE // of the first line, below TOP
 const HEAD = 292, HEAD_LEFT = 110, HEAD_BASE = 88 + .855 * HEAD
 const STAR = { row: 2, column: 22 } // the drop that the camera follows, from the last letter of `fail`
@@ -55,7 +56,7 @@ function setup(code, drops) {
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
   for (const [i, c] of [...code].entries()) { times.push(t); t += c === " " && code[i - 1] === " " || code[i - 1] === "\n" ? 0 : (c === "\n" ? 2.6 : .5 + rnd()) }
   const k = (TYPED - .5) / (t - .5); times = times.map((x) => .5 + (x - .5) * k)
-  DROPS = drops; plan(); return { seconds: END, lands: ride.lands }
+  DROPS = drops; plan(); return { seconds: INTRO + END, lands: INTRO + ride.lands }
 }
 
 /** Everything that depends on the time. */
@@ -71,7 +72,8 @@ function moment(t) {
   return { drip: 100 * ease((t - BLEEDS) / 2.4), fall: now.fall, z, x: sx - z * ride.x, y: sy - z * now.y }
 }
 
-function render(t) {
+function render(at) {
+  const t = at < INTRO ? TEASER + at : at - INTRO
   const { drip, fall, x, y, z } = moment(t), s = document.documentElement.style
   const n = times.filter((x) => x <= t).length, typed = CODE.slice(0, n), lines = typed.split("\n"), row = lines.length - 1, col = lines[row].length
   $("t").value = typed
@@ -83,7 +85,7 @@ function render(t) {
 
 /** All of the code at rest, for the README. */
 function still(light) {
-  render(BLEEDS + 3)
+  render(INTRO + BLEEDS + 3)
   const s = document.documentElement.style
   s.setProperty("--drip", 100); s.setProperty("--fall", 88)
   $("t").value = CODE; $("caret").style.display = "none"; $("a").style.transform = "translate(-60px,-170px)"
@@ -105,6 +107,10 @@ function score() {
       landings.push({ at: t, pan: Math.max(-.8, Math.min(.8, (x - 960) / 1100)), loud: (scene === "code" ? .5 : 1) * Math.exp(-outside / 260), x, y })
     }
   }
-  return { seconds: END, bleeds: BLEEDS, close: NEAR, tears: TEARS, lands: ride.lands, cut: CUT, keys: [...new Set(times)], landings }
+  const later = (t) => t + INTRO, teaser = landings.filter(({ at }) => at >= TEASER && at < TEASER + INTRO).map((l) => ({ ...l, at: l.at - TEASER }))
+  return {
+    seconds: later(END), starts: INTRO, bleeds: later(BLEEDS), close: later(NEAR), tears: later(TEARS), lands: later(ride.lands), cut: later(CUT),
+    keys: [...new Set(times)].map(later), landings: [...teaser, ...landings.map((l) => ({ ...l, at: later(l.at) }))],
+  }
 }
 </script>

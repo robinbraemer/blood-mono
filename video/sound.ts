@@ -1,4 +1,4 @@
-// The sound of the film, made of sine waves and noise: a drone, a heart, the keys, and every drop when it lands.
+// The sound of the film: a drone, a heart and every drop when it lands, made of sine waves and noise, and real keys.
 
 const RATE = 48000
 
@@ -94,29 +94,24 @@ function tear(dry: Track, wet: Track, at: number) {
   wet.add(at, 0.4, 0, (t) => 0.3 * wave(t))
 }
 
+const STROKES = new Int16Array(await Bun.file(new URL("keys.wav", import.meta.url)).slice(44).arrayBuffer()), LONG = RATE / 4
+
 /**
- * A key of a mechanical keyboard. The switch clicks, the key hits the plate, and the case rings in a few tones that die
- * within a blink. On the way up it is quieter and higher. A key always sounds the same, and comes from where it is.
+ * A key goes down and up again. `keys.wav` has 16 strokes of a real keyboard, a quarter of a second each: 14 letters, the
+ * space bar and enter. A key always sounds the same, and comes from where it is.
  */
 function press(dry: Track, wet: Track, at: number, key: string) {
   const rows = ["1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"], row = rows.findIndex((r) => r.includes(key.toLowerCase()))
   const enter = key === "\n", space = key === " ", column = row < 0 ? 9 : rows[row]!.indexOf(key.toLowerCase())
   const pan = enter ? 0.45 : space ? 0 : (column - 4.5) / 12
-  const size = enter ? 0.72 : space ? 0.62 : 1 + 0.035 * ((key.charCodeAt(0) * 7) % 5 - 2) - 0.03 * row // large keys are deeper
-  const loud = (enter ? 1.25 : space ? 1.05 : 1) * between(0.88, 1.06)
-  const hit = (pitch: number, long: number) => {
-    const click = low(5200), body = low(900)
-    return (t: number) => {
-      let y = Math.sin(2 * Math.PI * 128 * pitch * t) * Math.exp(-t / (0.026 * long)) * 0.8
-      for (const [tone, decay, k] of [[297, 0.021, 0.75], [563, 0.012, 0.42], [1130, 0.007, 0.24], [2370, 0.0036, 0.13]] as const) y += Math.sin(2 * Math.PI * tone * pitch * t) * Math.exp(-t / (decay * long)) * k
-      const grit = noise()
-      return (y + click(grit) * Math.exp(-t / 0.0016) * 0.9 + body(grit) * Math.exp(-t / 0.009) * 0.9) * Math.min(1, t / 0.0004)
-    }
+  const stroke = enter ? 15 : space ? 14 : (row * 5 + column * 3 + 14) % 14
+  const pitch = enter || space ? 1 : 1 + 0.012 * (row - 1), loud = (enter ? 1.15 : 1) * between(0.8, 1)
+  const wave = (t: number) => {
+    const i = t * pitch * RATE, n = Math.floor(i), of = (n: number) => n < LONG ? STROKES[stroke * LONG + n]! / 32768 : 0
+    return of(n) + (i - n) * (of(n + 1) - of(n))
   }
-  const down = hit(size, enter || space ? 1.35 : 1), up = hit(size * 1.42, 0.6), late = between(0.05, 0.062)
-  dry.add(at, 0.2, pan, (t) => 0.55 * loud * down(t))
-  wet.add(at, 0.2, pan, (() => { const again = hit(size, 1); return (t: number) => 0.035 * loud * again(t) })())
-  dry.add(at + late, 0.12, pan, (t) => 0.15 * loud * up(t))
+  dry.add(at, 0.25, pan, (t) => 0.75 * loud * wave(t))
+  wet.add(at, 0.25, pan, (t) => 0.03 * loud * wave(t))
 }
 
 function heart(track: Track, at: number, loud: number) {

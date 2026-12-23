@@ -8,7 +8,7 @@
 
 **Turn the sound on:**
 
-https://github.com/user-attachments/assets/ffabb0c8-af49-4e12-98d3-fbb902b6adda
+https://github.com/user-attachments/assets/a1ac62d3-c645-4732-81d9-22350db0137c
 
 - **It is only a font.** No JavaScript, no extra markup. The lexer is inside the file, so it works where no highlighter can reach: in a plain `<textarea>`, while you type.
 - **It is right.** On the source code of Blood itself it agrees with Blood's own grammar on **99.99 % of 139 million characters**.
@@ -123,7 +123,7 @@ uv run compare.py path/to/blood  # needs a checkout of Blood, Bun and a C compil
 bun video/film.ts                # everything in media/, needs Bun 1.5, Chrome and ffmpeg
 ```
 
-The film is made by the font too: [`film.html`](video/film.html) is a textarea and a camera. Its sound is made of sine waves and noise in [`sound.ts`](video/sound.ts), which asks the font when each drop lands. The page is [`index.html`](index.html), and the code on it is a real program in [`example/`](example/).
+The film is made by the font too: [`film.html`](video/film.html) is a textarea and a camera. [`sound.ts`](video/sound.ts) asks the font when each drop lands and makes its sound from sine waves and noise. The keys are real: single strokes from a [recording by grcekh](https://freesound.org/people/grcekh/sounds/546167/). The page is [`index.html`](index.html), and the code on it is a real program in [`example/`](example/).
 
 ## Thanks
 

@@ -278,21 +278,16 @@ class Simulation:
         """The drop on the ground, `time` after it touched it. The volume stays the same until it soaks in.
 
         It spreads to 2.8 times its width, after Pasandideh-Fard et al. (1996) for this speed and this liquid. That takes
-        8/3 of the time in which it falls its own height. Then it draws back a little and is a flat dome.
+        8/3 of the time in which it falls its own height. The edge of blood sticks, so it stays as wide as it got.
         """
         volume, speed = 26.3, 1.08  # mm3, mm/ms
         width = (6 * volume / math.pi) ** (1 / 3)
-        spread, back, soak = 8 * width / (3 * speed), 25, 290
-        widest, rest = 1.4 * width, 1.05 * width
-        if time < spread:
-            radius = width / 2 + (widest - width / 2) * math.sqrt(time / spread)
-        else:
-            radius = rest + (widest - rest) * math.exp(-(time - spread) / back * 2)
+        spread, soak = 8 * width / (3 * speed), 290
+        radius = width / 2 + (1.4 - 0.5) * width * (1 - math.exp(-3 * time / spread))
         left = max(0, 1 - max(0, time - 60) / (soak - 60))
         height = 2 * volume / (math.pi * radius**2) * left  # of a flat dome with this volume
         if time < spread:  # the top of it is still falling
             height = max(height, (width - speed * time) * (1 - time / spread))
-        radius *= left**0.35
         half, middle = [], self.FALLING // 2
         for i in range(self.FALLING):
             if i <= middle:  # the dome from the top to its edge

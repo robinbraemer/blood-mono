@@ -3,8 +3,13 @@
 const RATE = 48000
 
 export interface Landing { at: number; pan: number; loud: number } // seconds, -1 left to 1 right, 0 to 1
-/** In seconds: when the opening is over, it starts to bleed, the camera is close, the drop tears off and lands, and the film cuts to the headline. */
-export interface Score { seconds: number; starts: number; bleeds: number; close: number; tears: number; lands: number; cut: number; keys: number[]; landings: Landing[] }
+/**
+ * In seconds from the first key: when it starts to bleed, the camera is close, the drop tears off and lands, and the film
+ * cuts to the headline. The film loops, and the file starts with the last seconds, the `opening`.
+ */
+export interface Score { seconds: number; opening: number; bleeds: number; close: number; tears: number; lands: number; cut: number; keys: number[]; landings: Landing[] }
+
+const TAIL = 2.5 // what still sounds after the end is heard at the start
 
 let seed = 7
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
@@ -95,26 +100,26 @@ function heart(track: Track, at: number, loud: number) {
   }
 }
 
-export function sound({ seconds, starts, bleeds, close, tears, lands: hits, cut, keys, landings }: Score): Uint8Array {
-  const dry = new Track(seconds), wet = new Track(seconds)
+export function sound({ seconds, opening, bleeds, close, tears, lands: hits, cut, keys, landings }: Score): Uint8Array {
+  const all = seconds + TAIL, dry = new Track(all), wet = new Track(all)
 
   // two low strings a hair apart, and a minor second that creeps in when it starts to bleed
   for (const side of [-1, 1]) {
     const dark = low(700), wind = low(700), deep = low(160)
-    dry.add(0, seconds, side * 0.7, (t) => {
+    dry.add(0, all, side * 0.7, (t) => {
       const string = (pitch: number) => { let y = 0; for (let n = 1; n < 9; n++) y += Math.sin(2 * Math.PI * pitch * n * t + n * side) / n; return y }
       const breath = 0.75 + 0.25 * Math.sin(2 * Math.PI * t / 5.3 + side)
       const tension = ramp(t, bleeds, hits) * (t < cut ? 1 : 0.55)
       const held = t < hits ? 1 - ramp(t, hits - 0.3, hits - 0.03) : t < cut ? 0.3 * ramp(t, hits + 0.6, cut) : 0.3 + 0.7 * ramp(t, cut, cut + 0.4) // silence before the drop lands
       const hiss = noise(), air = wind(hiss) - deep(hiss)
-      return held * ramp(t, starts, starts + 1.5) * (1 - ramp(t, seconds - 0.7, seconds)) * (
+      return held * ramp(t, 0, 1.5) * (1 - ramp(t, seconds, seconds + 1.5)) * (
         dark(string(36.71 + side * 0.09) * 0.055 + string(73.42 - side * 0.13) * 0.08 + string(77.78 + side * 0.11) * 0.075 * tension) * breath * (0.7 + 0.5 * tension)
         + air * 0.16 * (0.5 + 0.5 * Math.sin(2 * Math.PI * t / 7.1 - 1.2 * side)))
     })
     // far away, something high that does not fit
     for (const [pitch, k] of [[587.3, 0.5], [622.3, 0.5], [1174.7, 0.35], [1244.5, 0.4]] as const) {
-      wet.add(bleeds, seconds - bleeds, side * 0.9, (t) => {
-        const at = t + bleeds, swell = at < cut ? 1.3 * ramp(at, bleeds, hits) ** 2 * (1 - ramp(at, hits - 0.2, hits - 0.02)) : 0.32 * ramp(at, cut + 0.6, cut + 3) * (1 - ramp(at, seconds - 1.2, seconds - 0.3))
+      wet.add(bleeds, all - bleeds, side * 0.9, (t) => {
+        const at = t + bleeds, swell = at < cut ? 1.3 * ramp(at, bleeds, hits) ** 2 * (1 - ramp(at, hits - 0.2, hits - 0.02)) : 0.32 * ramp(at, cut + 0.6, cut + 3) * (1 - ramp(at, seconds, seconds + 0.5))
         return 0.014 * k * swell * Math.sin(2 * Math.PI * pitch * (t + side * 0.0004 * Math.sin(2 * Math.PI * 4.7 * t)))
       })
     }
@@ -138,11 +143,11 @@ export function sound({ seconds, starts, bleeds, close, tears, lands: hits, cut,
   for (const at of [close + 0.35, hits + 1.05]) heart(dry, at, 0.4) // time nearly stands still
   tear(dry, wet, tears)
   impact(dry, wet, hits)
-  for (let at = cut + 1.15; at < seconds - 0.6; at += 1.15) heart(dry, at, 0.3)
+  for (let at = cut + 1.15; at < seconds - 0.4; at += 1.15) heart(dry, at, 0.3)
 
   const rumble = low(110)
-  for (const [track, loud, at] of [[dry, 0.75, cut], [wet, 0.22, cut], [dry, 0.6, 0], [wet, 0.18, 0]] as const) {
-    track.add(at, 2.6, 0, (t) => loud * (Math.sin(2 * Math.PI * (34 * t + 3.2 * (1 - Math.exp(-t / 0.06)))) * Math.exp(-t / 0.7) + rumble(noise()) * Math.exp(-t / 0.4) * 1.5) * Math.min(1, t / 0.003))
+  for (const [track, loud] of [[dry, 0.75], [wet, 0.22]] as const) {
+    track.add(cut, 2.6, 0, (t) => loud * (Math.sin(2 * Math.PI * (34 * t + 3.2 * (1 - Math.exp(-t / 0.06)))) * Math.exp(-t / 0.7) + rumble(noise()) * Math.exp(-t / 0.4) * 1.5) * Math.min(1, t / 0.003))
   }
 
   for (const landing of landings) {
@@ -152,7 +157,11 @@ export function sound({ seconds, starts, bleeds, close, tears, lands: hits, cut,
     lands(wet, { ...landing, loud: landing.loud * 0.2 })
   }
 
-  const channels = [[dry.left, room(wet.left, 0)], [dry.right, room(wet.right, 23)]].map(([a, b]) => a!.map((x, i) => Math.tanh(1.25 * (x + b![i]!))))
+  const channels = [[dry.left, room(wet.left, 0)], [dry.right, room(wet.right, 23)]].map(([a, b]) => {
+    const length = Math.round(seconds * RATE), first = length - Math.round(opening * RATE), mixed = new Float32Array(length)
+    a!.forEach((x, i) => { mixed[(i - first + 2 * length) % length]! += x + b![i]! })
+    return mixed.map((x) => Math.tanh(1.25 * x))
+  })
   const peak = channels.reduce((most, c) => c.reduce((m, x) => Math.max(m, Math.abs(x)), most), 0)
   const samples = new Int16Array(channels[0]!.length * 2)
   channels.forEach((c, side) => c.forEach((x, i) => { samples[2 * i + side] = Math.round(x / peak * 0.84 * 32767) }))

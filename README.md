@@ -4,11 +4,11 @@
 
 [![Code is typed into a textarea and gets its colors as it is typed. Keywords start to bleed, and the camera follows one drop until it lands](media/blood-mono.gif)](https://robinbraemer.github.io/blood-mono/)
 
-**[Type in it yourself](https://robinbraemer.github.io/blood-mono/)** · [WOFF2, 257 KB](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.woff2) · [TTF](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.ttf)
+**[Type in it yourself](https://robinbraemer.github.io/blood-mono/)** · [WOFF2, 236 KB](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.woff2) · [TTF](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.ttf)
 
 **Turn the sound on:**
 
-https://github.com/user-attachments/assets/3349100f-ddc1-49e2-88ac-ac58c8451ca6
+https://github.com/user-attachments/assets/4321bf02-4a44-438c-9a15-248903edeb62
 
 - **It is only a font.** No JavaScript, no extra markup. The lexer is inside the file, so it works where no highlighter can reach: in a plain `<textarea>`, while you type.
 - **It is right.** On the source code of Blood itself it agrees with Blood's own grammar on **99.99 % of 139 million characters**.

@@ -1,0 +1,7 @@
+/// A plain textarea. The font does the colors.
+pub fn drops(depth: i64) -> i64 fails { std.Malformed } {
+    if depth < 0 { fail std.Malformed { at: 0 } }
+    let lost = depth * 12
+    assert "lost ${lost} drops\n" != ""
+    return lost
+}

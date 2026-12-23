@@ -1,0 +1,19 @@
+namespace example
+
+/// Edit this. The font keeps up.
+pub enum Wound { Scratch, Cut { depth: i64 } }
+
+pub fn drops(w: Wound) -> i64 fails { std.Malformed } {
+    match w {
+        Wound.Scratch => 1,
+        Wound.Cut { depth } => {
+            if depth < 0 { fail std.Malformed { at: 0 } }
+            depth * 12
+        }
+    }
+}
+
+test "a cut bleeds" {
+    let n = drops(Wound.Cut { depth: 3 })?
+    assert "lost ${n} drops\n" == "lost 36 drops\n"
+}

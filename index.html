@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blood Mono</title>
+<meta name="description" content="A font that highlights Blood code and makes it bleed. No JavaScript.">
+<meta property="og:title" content="Blood Mono">
+<meta property="og:description" content="A font that highlights Blood code and makes it bleed. No JavaScript.">
+<meta property="og:image" content="https://robinbraemer.github.io/blood-mono/media/blood-mono.png">
+<meta property="og:url" content="https://robinbraemer.github.io/blood-mono/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23e0142a' d='M8 1c2 4 5 6 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z'/%3E%3C/svg%3E">
+<style>
+/* One column of code. The headline, the editor and the prose share the left edge of the code. */
+@font-face { font-family: "Blood Mono"; src: url("fonts/BloodMono.woff2") format("woff2"); font-display: block }
+@property --drip { syntax: "<number>"; inherits: true; initial-value: 0 }
+@property --fall { syntax: "<number>"; inherits: true; initial-value: 0 }
+:root {
+  --ground: #faf8f8; --sheet: #ffffff; --ink: #3a3336; --strong: #120d0f; --quiet: #6f6569; --line: #e6dfe1; --blood: #c40d1e; --palette: light;
+  --mono: "Blood Mono", ui-monospace, Menlo, monospace; --text: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #0d090a; --sheet: #151011; --ink: #c9bfc2; --strong: #ffffff; --quiet: #93878b; --line: #2b2224; --blood: #f5162c; --palette: dark; color-scheme: dark }
+}
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--ground); color: var(--ink); font: 17px/1.6 var(--text); padding-block: clamp(20px, 5vw, 56px) 72px; padding-inline: max(20px, calc(50vw - 480px)); overflow-x: hidden }
+h1, h2, pre, code, textarea { font-family: var(--mono); font-palette: var(--palette); font-kerning: none; font-variation-settings: "DRIP" var(--drip), "FALL" var(--fall) }
+h1 { font-size: clamp(46px, 14.4vw, 160px); line-height: 1; letter-spacing: -.02em; font-weight: 400; font-feature-settings: "ss01"; padding-bottom: .72em; margin-left: -.05em; white-space: nowrap }
+.lead { font-size: clamp(21px, 3vw, 30px); line-height: 1.3; color: var(--strong); font-weight: 500; max-width: 24em; text-wrap: balance }
+body, h1 { animation: bleed 4s cubic-bezier(.2, .4, .3, 1) both, fall 4.6s linear infinite }
+@keyframes bleed { from { --drip: 40 } to { --drip: 100 } }
+@keyframes fall { from { --fall: 0 } to { --fall: 100 } }
+.editor { margin-top: 36px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px }
+.editor:focus-within { border-color: var(--blood) }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--quiet) }
+fieldset { border: 0; padding: 0; display: flex; gap: 18px }
+label { cursor: pointer; display: flex; gap: 7px; align-items: center }
+input { accent-color: var(--blood); margin: 0; width: 16px; height: 16px }
+textarea { display: block; width: 100%; height: calc(17 * 1.75em + 44px); padding: 22px 20px; border: 0; outline: 0; resize: vertical; background: none; color: var(--ink); caret-color: var(--blood); font-size: clamp(13px, 2vw, 18px); line-height: 1.75; white-space: pre; overflow: auto; tab-size: 4 }
+.editor:has(#dry:checked) textarea { font-variation-settings: "DRIP" 0, "FALL" 0 }
+.editor:has(#still:checked) textarea { font-variation-settings: "DRIP" 100, "FALL" 30 }
+section { margin-top: 64px; display: grid; gap: 16px }
+section p, li { max-width: 40em }
+h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.3; font-weight: 400; color: var(--strong); font-variation-settings: "DRIP" 100, "FALL" var(--fall) }
+pre { overflow-x: auto; font-size: 15px; line-height: 1.75; padding: 18px 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px }
+pre.css { font-feature-settings: "calt" 0 }
+p code { font-size: .92em; font-feature-settings: "calt" 0; color: var(--strong) }
+ul { padding-left: 1.1em; display: grid; gap: 8px } li::marker { color: var(--blood) }
+strong { color: var(--strong); font-weight: 600 }
+a { color: var(--strong); text-decoration-color: var(--blood); text-underline-offset: 3px; text-decoration-thickness: 1.5px }
+a:focus-visible, input:focus-visible { outline: 2px solid var(--blood); outline-offset: 3px }
+.get { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 22px }
+footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 15px; color: var(--quiet) } footer p + p { margin-top: 6px }
+@media (prefers-reduced-motion: reduce) { body, h1 { animation: none; --drip: 100; --fall: 30 } }
+</style>
+
+<main>
+  <h1>blood mono</h1>
+  <p class="lead">This font highlights Blood code. It also bleeds. There is no JavaScript on this page.</p>
+
+  <div class="editor">
+    <div class="bar">
+      <span>A plain textarea. Type in it.</span>
+      <fieldset aria-label="Blood">
+        <label><input type="radio" name="blood" id="wet" checked> Bleeding</label>
+        <label><input type="radio" name="blood" id="still"> Still</label>
+        <label><input type="radio" name="blood" id="dry"> Dry</label>
+      </fieldset>
+    </div>
+    <textarea id="code" aria-label="Blood code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off">
+/// Edit this. The font keeps up.
+pub enum Wound { Scratch, Cut { depth: i64 } }
+
+pub fn drops(w: Wound) -> i64 fails { std.Malformed } {
+    match w {
+        Wound.Scratch => 1,
+        Wound.Cut { depth } => {
+            if depth &lt; 0 { fail std.Malformed { at: 0 } }
+            depth * 12
+        }
+    }
+}
+
+test "a cut bleeds" {
+    let n = drops(Wound.Cut { depth: 3 })?
+    assert "lost ${n} drops\n" == "lost 36 drops\n"
+}</textarea>
+  </div>
+
+  <section>
+    <h2>let it = font.lexer()</h2>
+    <p>The rules of Blood are in the font file, as OpenType substitutions. Each letter looks at the letter before it to know where it is: in a comment, in a string, or back in code inside <code>${...}</code>. Then whole words become keywords, numbers and types.</p>
+    <p>Tested on Blood's own source code against Blood's own parser: <strong>99.99 % of 139 million characters</strong> agree on what is a comment, a string, a number or a keyword. Strings that span lines are not counted, see below.</p>
+    <pre>let line = "a ${if ok { "nested" } else { "b" }} \u{1f}" // not "this"</pre>
+  </section>
+
+  <section>
+    <h2>use it</h2>
+    <pre class="css">@font-face {
+  font-family: "Blood Mono";
+  src: url("BloodMono.woff2") format("woff2");
+}
+
+pre, code, textarea {
+  font-family: "Blood Mono", monospace;
+  font-palette: light; /* or dark */
+  font-variation-settings: "DRIP" 100, "FALL" 30; /* leave out for dry code */
+}</pre>
+    <p>Animate <code>FALL</code> from 0 to 100 and the drops fall.</p>
+    <div class="get"><a href="fonts/BloodMono.woff2" download>Download WOFF2, 99 KB</a><a href="fonts/BloodMono.ttf" download>Download TTF</a><a href="https://github.com/robinbraemer/blood-mono">Code on GitHub</a></div>
+  </section>
+
+  <section>
+    <h2>where it fails</h2>
+    <ul>
+      <li>A browser shapes one line at a time, so strings over several lines are colored as code.</li>
+      <li>Types are recognized by their capital letter, functions by the bracket after them.</li>
+      <li>It knows Blood 0.0.19. New keywords need a new font.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p>Letters from <a href="https://vercel.com/font">Geist Mono</a>, under the <a href="fonts/OFL.txt">SIL Open Font License</a>. The idea of a highlighting font comes from <a href="https://geist-mono-highlight.vercel.app/">Geist Mono Highlight</a> by Shu Ding.</p>
+    <p>A fan project, not made by the people behind <a href="https://github.com/anomalyco/blood">Blood</a>.</p>
+  </footer>
+</main>
+</html>

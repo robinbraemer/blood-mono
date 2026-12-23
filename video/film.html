@@ -1,41 +1,110 @@
 <!doctype html><meta charset="utf-8">
 <style>
 @font-face { font-family: BM; src: url(../fonts/BloodMono.woff2) }
+:root { --size: 50px; --line: 87.5px }
 * { margin: 0; box-sizing: border-box } html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0d090a }
 #a, #b { position: absolute; inset: 0; font-family: BM; font-palette: dark; font-variation-settings: "DRIP" var(--drip, 0), "FALL" var(--fall, 0) }
 #a { transform-origin: 0 0; padding: 230px 0 0 150px }
-textarea { width: 1700px; height: 860px; border: 0; outline: 0; resize: none; background: none; color: #c9bfc2; font: 46px/2.02 BM; font-palette: dark; font-variation-settings: inherit; white-space: pre; overflow: hidden }
-#caret { position: absolute; width: 4px; height: 56px; background: #f5162c }
-#b { display: grid; place-content: center; justify-items: start; gap: 150px; padding-top: 0 }
-#b h1 { font: 292px/1 BM; font-variation-settings: inherit; font-palette: dark; font-feature-settings: "ss01"; letter-spacing: -.02em; margin-left: -12px }
-#b p { font: 600 50px/1.3 "Avenir Next"; color: #fff }
+textarea { width: 1770px; height: 850px; padding: 0; border: 0; outline: 0; resize: none; background: none; color: #c9bfc2; font: var(--size)/var(--line) BM; font-palette: dark; font-variation-settings: inherit; white-space: pre; overflow: hidden }
+#caret { position: absolute; width: 4px; height: 60px; background: #f5162c }
+#b h1 { position: absolute; left: 110px; top: 88px; font: 292px/1 BM; font-variation-settings: inherit; font-palette: dark; font-feature-settings: "ss01"; letter-spacing: -.02em; white-space: pre }
+#floor { position: absolute; left: 125px; right: 125px; height: 2px; background: #3a2c30 }
+#b p { position: absolute; left: 125px; top: 892px; font: 600 50px/1.3 "Avenir Next"; color: #fff }
 </style>
 <div id="a"><textarea id="t" spellcheck="false" wrap="off"></textarea><i id="caret"></i></div>
-<div id="b"><h1>blood mono</h1><p>Syntax highlighting inside the font file. No JavaScript.</p></div>
+<div id="b"><h1>blood mono</h1><div id="floor"></div><p>Syntax highlighting inside the font file. No JavaScript.</p></div>
 <script>
-let CODE = "", times = []
+let CODE = "", times = [], DROPS, ride = []
 const $ = (id) => document.getElementById(id), clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, x) => a + (b - a) * x
-const TYPED = 6.4, CUT = 10.4, END = 13.6, CW = 27.6, LH = 46 * 2.02
-function setup(code) {
+const glide = (x) => (x = clamp(x), x * x * x * (x * (6 * x - 15) + 10))
+const TYPED = 4.6, BLEEDS = 4.7, NEAR = 9, TEARS = 9.8, CUT = 13.3, END = 17.9, LOOP = 4.6 // seconds, LOOP from one drop to the next
+const LEFT = 150, TOP = 230, SIZE = 50, CW = .6 * SIZE, LH = 1.75 * SIZE, BASE = LH / 2 + .355 * SIZE // of the first line, below TOP
+const HEAD = 292, HEAD_LEFT = 110, HEAD_BASE = 88 + .855 * HEAD
+const STAR = { row: 2, column: 22 } // the drop that the camera follows, from the last letter of `fail`
+const STEP = 1 / 240
+$("floor").style.top = `${HEAD_BASE + 1.75 * HEAD}px`
+
+/** Runs through the time of the font, slower while the camera is close, and through the way of the camera. */
+function plan() {
+  const star = DROPS.code.find((d) => d.row === STAR.row && d.column === STAR.column), path = DROPS.paths[star.number]
+  const touch = path.at(-1)[0], tears = (star.fall - touch + 100) % 100
+  // FALL per second: normal, slow while the neck gets thin, less slow while it falls, slow when it lands
+  const speeds = [[0, 100 / LOOP], [NEAR - 2.4, 100 / LOOP], [NEAR - .2, 4], [TEARS - .3, 2.6], [TEARS + .5, 5], [TEARS + 1.6, 11], [TEARS + 2.2, 9], [TEARS + 2.7, 4.2], [CUT, 4.2]]
+  const speed = (t) => { const n = Math.max(1, speeds.findIndex(([at]) => at > t)), [a, u] = speeds[n - 1], [b, v] = speeds[n]; return mix(u, v, ease((t - a) / (b - a))) }
+  const falls = [0]
+  for (let t = STEP; t < CUT + STEP; t += STEP) falls.push(falls.at(-1) + speed(t) * STEP)
+  const shift = tears - falls[Math.round(TEARS / STEP)]
+  const height = (fall) => { // of the lowest point of the drop, in em
+    if (fall >= touch) return -1.75
+    const n = Math.max(1, path.findIndex(([at]) => at > fall)), [a, u] = path[n - 1], [b, v] = path[n]
+    return mix(u, v, clamp((fall - a) / (b - a)))
+  }
+  const ys = falls.map((fall) => height(fall + shift - tears))
+  const reach = Math.round(.2 / STEP)
+  ride = falls.map((fall, i) => {
+    let sum = 0, weights = 0 // the camera starts a little early and stops a little late
+    for (let d = -reach; d <= reach; d++) { const w = 1 + Math.cos(Math.PI * d / reach); sum += w * ys[Math.max(0, Math.min(ys.length - 1, i + d))]; weights += w }
+    return { fall: ((fall + shift) % 100 + 100) % 100, y: TOP + BASE + STAR.row * LH - (sum / weights + .04) * SIZE }
+  })
+  ride.x = LEFT + (STAR.column * .6 + star.right) * SIZE
+  ride.lands = falls.findIndex((fall) => fall + shift - tears >= touch) * STEP
+}
+
+function setup(code, drops) {
   CODE = code; let t = .5, seed = 7
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
   for (const [i, c] of [...code].entries()) { times.push(t); t += c === " " && code[i - 1] === " " || code[i - 1] === "\n" ? 0 : (c === "\n" ? 2.6 : .5 + rnd()) }
-  const k = (TYPED - .5) / (t - .5); times = times.map((x) => .5 + (x - .5) * k); return END
+  const k = (TYPED - .5) / (t - .5); times = times.map((x) => .5 + (x - .5) * k)
+  DROPS = drops; plan(); return { seconds: END, lands: ride.lands }
 }
+
+/** Everything that depends on the time. */
+function moment(t) {
+  if (t >= CUT) return { drip: mix(35, 100, ease((t - CUT) / 1.8)), fall: ((t - CUT) / LOOP * 100 + 8) % 100, x: 0, y: 0, z: 1 }
+  const now = ride[Math.round(t / STEP)], out = ease((t - 1) / 1.8), into = glide((t - NEAR + 2.8) / 2.8)
+  // close on the first lines, back to see all of it, then all the way down to one drop, and after it when it falls
+  const far = { x: mix(-90, 0, out), y: mix(-60, 0, out), z: mix(1.25, 1, out) }
+  const z = far.z * (36 / far.z) ** into * (.5 ** glide((t - TEARS - .2) / 1.5)) * (1.25 ** glide((t - ride.lands + .3) / 1.6))
+  // the drop moves on the screen from where it is to the middle, in step with the zoom
+  const place = into && (1 / far.z - 1 / z) / (1 / far.z - 1 / 36), k = clamp(place)
+  const sx = mix(far.x + far.z * ride.x, 960, k), sy = mix(far.y + far.z * now.y, mix(500, 640, glide((t - TEARS) / 1.6)), k)
+  return { drip: 100 * ease((t - BLEEDS) / 2.4), fall: now.fall, z, x: sx - z * ride.x, y: sy - z * now.y }
+}
+
 function render(t) {
+  const { drip, fall, x, y, z } = moment(t), s = document.documentElement.style
   const n = times.filter((x) => x <= t).length, typed = CODE.slice(0, n), lines = typed.split("\n"), row = lines.length - 1, col = lines[row].length
   $("t").value = typed
-  $("caret").style.cssText = `left:${150 + col * CW + 2}px;top:${230 + 2 + row * LH + 18}px;opacity:${t < TYPED || (t * 1.6) % 1 < .5 ? 1 : 0}`
-  const s = document.documentElement.style
-  $("a").hidden = t >= CUT; $("b").hidden = t < CUT
+  $("caret").style.cssText = `left:${LEFT + col * CW + 2}px;top:${TOP + row * LH + 13}px;opacity:${t < TYPED || (t * 1.6) % 1 < .5 ? 1 : 0}`
   $("a").style.display = t < CUT ? "" : "none"; $("b").style.display = t < CUT ? "none" : ""
-  if (t < CUT) {
-    s.setProperty("--drip", 100 * ease((t - TYPED - .2) / 2.6)); s.setProperty("--fall", (t * 24) % 100)
-    // close on the first lines, back to see all of it, then in on `fail`
-    const out = ease((t - 1.6) / 4), into = ease((t - 7.9) / 2.3)
-    const z = mix(mix(1.5, 1, out), 2.5, into), fx = mix(0, 150 + 26 * CW, into), fy = mix(0, 230 + 2.75 * LH, into)
-    const x = mix(mix(-90, 0, out), 960 - fx * 2.5, into), y = mix(mix(-60, 0, out), 470 - fy * 2.5, into)
-    $("a").style.transform = `translate(${x}px,${y}px) scale(${z})`
-  } else { s.setProperty("--drip", mix(35, 100, ease((t - CUT) / 1.8))); s.setProperty("--fall", ((t - CUT) * 26 + 8) % 100) }
+  $("a").style.transform = `translate(${x}px,${y}px) scale(${z})`
+  s.setProperty("--drip", drip); s.setProperty("--fall", fall)
+}
+
+/** All of the code at rest, for the README. */
+function still(light) {
+  render(BLEEDS + 3)
+  const s = document.documentElement.style
+  s.setProperty("--drip", 100); s.setProperty("--fall", 88)
+  $("t").value = CODE; $("caret").style.display = "none"; $("a").style.transform = "translate(-60px,-170px)"
+  if (light) { document.body.style.background = "#faf8f8"; $("t").style.color = "#3a3336"; for (const id of ["a", "t"]) $(id).style.fontPalette = "light" }
+}
+
+/** What can be heard: keys, and when drops hit the next line, from which side, and how loud. */
+function score() {
+  const landings = [], step = 1 / 480
+  for (let t = step; t < END; t += step) {
+    const now = moment(t), last = moment(t - step).fall, scene = t < CUT ? "code" : "headline"
+    if (now.drip < 98) continue
+    for (const { row, column, right, fall } of DROPS[scene]) {
+      if (!(last <= now.fall ? last < fall && fall <= now.fall : fall > last || fall <= now.fall)) continue
+      const x = scene === "code" ? now.x + now.z * (LEFT + column * CW + right * SIZE) : HEAD_LEFT + (column * .58 + right) * HEAD
+      const y = scene === "code" ? now.y + now.z * (TOP + BASE + (row + 1) * LH) : HEAD_BASE + 1.75 * HEAD
+      const outside = Math.max(0, -x, x - 1920, -y, y - 1080)
+      if (scene === "code" && row === STAR.row && column === STAR.column && Math.abs(t - ride.lands) < .1) continue // this one is louder, see sound.ts
+      landings.push({ at: t, pan: Math.max(-.8, Math.min(.8, (x - 960) / 1100)), loud: (scene === "code" ? .5 : 1) * Math.exp(-outside / 260), x, y })
+    }
+  }
+  return { seconds: END, bleeds: BLEEDS, close: NEAR, tears: TEARS, lands: ride.lands, cut: CUT, keys: [...new Set(times)], landings }
 }
 </script>

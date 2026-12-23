@@ -2,13 +2,18 @@
 
 **A font that highlights [Blood](https://github.com/anomalyco/blood) code. It also bleeds.**
 
-[![Code is typed into a textarea and gets its colors as it is typed, then the keywords start to bleed](media/blood-mono.gif)](https://robinbraemer.github.io/blood-mono/)
+[![Code is typed into a textarea and gets its colors as it is typed. Keywords start to bleed, and the camera follows one drop until it lands](media/blood-mono.gif)](https://robinbraemer.github.io/blood-mono/)
 
-**[Type in it yourself](https://robinbraemer.github.io/blood-mono/)** · [Video](media/blood-mono.mp4) · [WOFF2, 99 KB](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.woff2) · [TTF](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.ttf)
+**[Type in it yourself](https://robinbraemer.github.io/blood-mono/)** · [Video with sound](media/blood-mono.mp4) · [WOFF2, 257 KB](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.woff2) · [TTF](https://github.com/robinbraemer/blood-mono/raw/main/fonts/BloodMono.ttf)
 
-No JavaScript, no extra markup. The lexer is inside the font file, so it works where no highlighter can reach: in a plain `<textarea>`, while you type.
+- **It is only a font.** No JavaScript, no extra markup. The lexer is inside the file, so it works where no highlighter can reach: in a plain `<textarea>`, while you type.
+- **It is right.** On the source code of Blood itself it agrees with Blood's own grammar on **99.99 % of 139 million characters**.
+- **The blood is real physics.** Each drop is a simulation of blood: it gathers, tears off, wobbles, and lands on the next line.
 
-On the source code of Blood itself, it agrees with Blood's own grammar on **99.99 % of 139 million characters**.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/code-dark.png">
+  <img src="media/code-light.png" alt="A function in Blood in a textarea, with colors for comments, types, numbers and strings, and bleeding keywords">
+</picture>
 
 ## Use it
 
@@ -29,13 +34,14 @@ That is dry code. For blood, there are two axes:
 | Axis | From 0 to 100 |
 |---|---|
 | `DRIP` | How far the blood runs down |
-| `FALL` | The time of the falling drops. At 100 they are back where they were at 0 |
+| `FALL` | The time from one drop to the next. At 100 everything is back where it was at 0, so it can loop |
 
 ```css
 @property --fall { syntax: "<number>"; inherits: true; initial-value: 0 }
 @keyframes fall { to { --fall: 100 } }
 
 pre {
+  line-height: 1.75; /* drops land on the next line */
   font-variation-settings: "DRIP" 100, "FALL" var(--fall);
   animation: fall 4.6s linear infinite;
 }
@@ -45,13 +51,29 @@ pre {
 
 Tested in Chrome and WebKit on macOS, where the page runs at 60 frames per second.
 
+## How a font can bleed
+
+![A drop hangs from a thread, its neck gets thin, it tears off, wobbles, falls and lands](media/drop.png)
+
+A variable font can move the points of a letter along an axis. That is meant for weight. Here the axis is time.
+
+[`physics.py`](physics.py) simulates a drop: the liquid is cut into thin slices that are pulled by gravity, held together by surface tension and slowed down by viscosity, with the values of blood. It is the model of a dripping faucet by Fuchikami, Ishioka and Kiyono (1999). Nobody tells the drop when to fall. It tears off when its neck gets too thin, every 658 ms, with 26.3 mm³.
+
+![The camera follows one drop from the thread to the next line](media/drop.gif)
+
+To check it: a free drop wobbles, and Rayleigh worked out in 1879 how fast. For this one he gets 22.2 ms, and so does the simulation.
+
+[`drips.py`](drips.py) turns the result into outlines. The font stores about 75 moments for each of twelve drops, more where the shape changes fast, and the browser moves the points between them. The letters share the drops. At 4.6 seconds a loop, you see blood about seven times slower than it is.
+
+What is not simulated: the threads and how they grow are drawn, and a drop that has landed follows a formula for how far it spreads (Pasandideh-Fard, 1996).
+
 ## How a font can read code
 
 A font can replace a letter depending on the letters around it. That is meant for ligatures. But a letter that was replaced already counts as its replacement, so what is known about one letter can travel to the next:
 
 1. `"` becomes a quote that knows it opens a string. The letter after it sees that and becomes a letter inside a string, and so on until the closing quote. This is a state machine, and it knows `\u{1f}`, `r#"raw"#` and code in `"${...}"`, with strings in it.
 2. In what is left, whole words become keywords, numbers, types and calls.
-3. Each kind of letter is a glyph with its own color. Keywords have two more layers, the blood and the light on it.
+3. Each kind of letter is a glyph with its own color. Keywords have more layers: the blood, its shaded side, and the light on it.
 
 This is what the font sees, printed by `uv run compare.py --line '...'`:
 
@@ -60,7 +82,7 @@ let s = "hi ${name.trim("x")} $n\n" // not "this"
 KKK   - """"$$     ffff """ $"$$$$" /////////////
 ```
 
-The table of the state machine is in [`rules.py`](rules.py), the blood in [`drips.py`](drips.py).
+The table of the state machine is in [`rules.py`](rules.py), and [`build.py`](build.py) puts everything together.
 
 ## How exact it is
 
@@ -92,11 +114,12 @@ You need [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv run build.py                  # fonts/BloodMono.ttf and .woff2, the same bytes every time
+uv run physics.py                # drop.json, the simulation, takes about 90 seconds
 uv run compare.py path/to/blood  # needs a checkout of Blood, Bun and a C compiler
-bun video/film.ts                # the video, needs Chrome and ffmpeg
+bun video/film.ts                # everything in media/, needs Bun 1.5, Chrome and ffmpeg
 ```
 
-The page is [`index.html`](index.html), and the code on it is a real program in [`example/`](example/).
+The film is made by the font too: [`film.html`](video/film.html) is a textarea and a camera. Its sound is made of sine waves and noise in [`sound.ts`](video/sound.ts), which asks the font when each drop lands. The page is [`index.html`](index.html), and the code on it is a real program in [`example/`](example/).
 
 ## Thanks
 

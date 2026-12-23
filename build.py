@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["fonttools==4.69.1", "brotli==1.2.1", "shapely==2.2.0", "skia-pathops==0.9.2"]
+# dependencies = ["fonttools==4.69.1", "brotli==1.2.1", "numpy==2.3.5", "shapely==2.2.0", "skia-pathops==0.9.2"]
 # ///
 """Builds fonts/BloodMono.ttf and .woff2 from Geist Mono: uv run build.py"""
 
@@ -12,9 +12,10 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
+from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib.instancer import OverlapMode, instantiateVariableFont
 
-from drips import drips, ink
+from drips import DROPS, TIPS, drips, drop, ink
 from rules import BLEEDING, OPERATORS, VARIANTS, WORD, feature_code, glyph, machine_glyphs
 
 ROOT = Path(__file__).parent
@@ -30,7 +31,8 @@ COLORS = {  # light, dark
     "call": ("120d0f", "ffffff"),
     "attribute": ("a04a62", "e08aa0"),
     "operator": ("7d7579", "8f858b"),
-    "shine": ("ff9ea6", "ffb3ba"),
+    "shade": ("830612", "9e0a1a"),
+    "shine": ("f6c4c9", "fdd2d6"),
 }
 COLOR = {name: n for n, name in enumerate(COLORS)}
 
@@ -59,9 +61,9 @@ def outline(font: TTFont, char: str):
     return pen.glyph()
 
 
-def same_as(name: str):
+def same_as(name: str, x: int = 0, y: int = 0):
     pen = TTGlyphPen({name: None})
-    pen.addComponent(name, (1, 0, 0, 1, 0, 0))
+    pen.addComponent(name, (1, 0, 0, 1, x, y))
     return pen.glyph()
 
 
@@ -89,6 +91,11 @@ for color, chars in {
         glyphs[glyph(char, color)] = same_as(shape)
         layers[glyph(char, color)] = [(shape, COLOR[color])]
 
+for number in range(DROPS):
+    _, parts = drop(number)
+    for part, outlines in parts.items():
+        glyphs[f"{part}{number}"], variations[f"{part}{number}"] = outlines.glyph(), outlines.variations()
+
 for char in BLEEDING:
     shape = glyph(char, "bold")
     glyphs[shape] = outline(bold, char)
@@ -96,11 +103,19 @@ for char in BLEEDING:
     layers[glyph(char, "keyword")] = [(shape, COLOR["keyword"])]
     area = ink(bold.getGlyphSet(), bold.getBestCmap()[ord(char)])
     for n in range(1, VARIANTS + 1):
-        blood, light = glyph(char, f"blood{n}"), glyph(char, f"shine{n}")
-        for name, part in zip((blood, light), drips(char, n, area)):
-            glyphs[name], variations[name] = part.glyph(), part.variations()
+        threads, (x, number) = drips(char, n, area)
+        drawn = []
+        for part in ("blood", "shade", "shine"):
+            thread, end, falling = (glyph(char, f"{part}{n}{piece}") for piece in ("", "end", "drop"))
+            glyphs[thread], variations[thread] = threads[part].glyph(), threads[part].variations()
+            glyphs[end], variations[end] = threads[f"{part}end"].glyph(), threads[f"{part}end"].variations()
+            glyphs[falling] = same_as(f"{part}{number}", x, TIPS[number % len(TIPS)])  # letters share the drops
+            color = COLOR["keyword" if part == "blood" else part]
+            drawn += [(thread, color), (end, color), (falling, color)]
+            if part == "blood":
+                drawn.append((shape, color))
         glyphs[glyph(char, f"keyword{n}")] = same_as(shape)
-        layers[glyph(char, f"keyword{n}")] = [(blood, COLOR["keyword"]), (shape, COLOR["keyword"]), (light, COLOR["shine"])]
+        layers[glyph(char, f"keyword{n}")] = drawn
 
 for char, state in machine_glyphs(charset):
     glyphs[glyph(char, state)] = TTGlyphPen(None).glyph()  # replaced before anything is drawn
@@ -123,16 +138,22 @@ font.setupNameTable({
 })  # fmt: skip
 font.setupOS2(
     sTypoAscender=os2.sTypoAscender, sTypoDescender=os2.sTypoDescender, sTypoLineGap=os2.sTypoLineGap,
-    usWinAscent=os2.usWinAscent, usWinDescent=max(os2.usWinDescent, 500),  # room for the blood
+    usWinAscent=os2.usWinAscent, usWinDescent=1800,  # room for the blood
     sxHeight=os2.sxHeight, sCapHeight=os2.sCapHeight, panose=os2.panose, achVendID="NONE",
+    version=4, fsSelection=0b11000000,  # regular, and lines as high as the typographic metrics say, in spite of that room
 )  # fmt: skip
 font.setupPost(isFixedPitch=1)
 font.setupFvar([("DRIP", 0, 0, 100, "Drip"), ("FALL", 0, 0, 100, "Fall")], [])
 font.setupGvar(variations)
 font.setupCOLR(layers, version=0)
-palettes = [[tuple(int(pair[i][n : n + 2], 16) / 255 for n in (0, 2, 4)) + (1.0,) for pair in COLORS.values()] for i in (0, 1)]
+palettes = [[tuple(int(pair[i][n : n + 2], 16) / 255 for n in (0, 2, 4)) + (1,) for pair in COLORS.values()] for i in (0, 1)]
 font.font["CPAL"] = buildCPAL(palettes, paletteTypes=[1, 2])  # font-palette: light | dark
 addOpenTypeFeaturesFromString(font.font, feature_code(charset, order))
+
+# Geist is drawn on a grid of 1000 units. That is too coarse for a drop, its outline would have corners.
+scale_upem(font.font, 4000)
+for name, (advance, _) in font.font["hmtx"].metrics.items():
+    font.font["hmtx"][name] = advance, getattr(font.font["glyf"][name], "xMin", 0)
 
 # the same input gives the same file
 font.font.recalcTimestamp = False

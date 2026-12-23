@@ -7,6 +7,10 @@
 <meta property="og:title" content="Blood Mono">
 <meta property="og:description" content="A font that highlights Blood code and makes it bleed. No JavaScript.">
 <meta property="og:image" content="https://robinbraemer.github.io/blood-mono/media/blood-mono.png">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta property="og:image:alt" content="The words blood mono in red letters. Blood runs down from them and drops fall.">
+<meta property="og:type" content="website">
 <meta property="og:url" content="https://robinbraemer.github.io/blood-mono/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23e0142a' d='M8 1c2 4 5 6 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z'/%3E%3C/svg%3E">
@@ -24,10 +28,13 @@
   :root { --ground: #0d090a; --sheet: #151011; --ink: #c9bfc2; --strong: #ffffff; --quiet: #93878b; --line: #2b2224; --blood: #f5162c; --palette: dark; color-scheme: dark }
 }
 * { box-sizing: border-box; margin: 0 }
-body { background: var(--ground); color: var(--ink); font: 17px/1.6 var(--text); padding-block: clamp(20px, 5vw, 56px) 72px; padding-inline: max(20px, calc(50vw - 480px)); overflow-x: hidden }
+body { background: var(--ground); color: var(--ink); font: 17px/1.6 var(--text); padding-block: clamp(16px, 3vw, 32px) 72px; padding-inline: max(20px, calc(50vw - 480px)); overflow-x: hidden }
 h1, h2, pre, code, textarea { font-family: var(--mono); font-palette: var(--palette); font-kerning: none; font-variation-settings: "DRIP" var(--drip), "FALL" var(--fall) }
-h1 { font-size: clamp(46px, 14.4vw, 160px); line-height: 1; letter-spacing: -.02em; font-weight: 400; font-feature-settings: "ss01"; padding-bottom: .72em; margin-left: -.05em; white-space: nowrap }
-.lead { font-size: clamp(21px, 3vw, 30px); line-height: 1.3; color: var(--strong); font-weight: 500; max-width: 24em; text-wrap: balance }
+nav { display: flex; justify-content: flex-end }
+nav a { display: block; padding: 8px; margin: -8px; color: var(--quiet); border-radius: 50% } nav a:hover { color: var(--strong) } nav svg { display: block }
+/* the drops land 1.75 em below the letters, that is where the line is */
+h1 { font-size: clamp(46px, 14.4vw, 160px); line-height: 1; letter-spacing: -.02em; font-weight: 400; font-feature-settings: "ss01"; margin-top: .06em; padding-bottom: calc(1.605em - 1px); white-space: nowrap; text-indent: -.05em; border-bottom: 1px solid var(--line) }
+.lead { margin-top: 22px; font-size: clamp(21px, 3vw, 30px); line-height: 1.3; color: var(--strong); font-weight: 500; max-width: 24em; text-wrap: balance }
 body, h1 { animation: bleed 4s cubic-bezier(.2, .4, .3, 1) both, fall 4.6s linear infinite }
 @keyframes bleed { from { --drip: 40 } to { --drip: 100 } }
 @keyframes fall { from { --fall: 0 } to { --fall: 100 } }
@@ -42,10 +49,14 @@ textarea { display: block; width: 100%; height: calc(17 * 1.75em + 44px); paddin
 .editor:has(#still:checked) textarea { font-variation-settings: "DRIP" 100, "FALL" 30 }
 section { margin-top: 64px; display: grid; gap: 16px }
 section p, li { max-width: 40em }
-h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.3; font-weight: 400; color: var(--strong); font-variation-settings: "DRIP" 100, "FALL" var(--fall) }
+h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.3; font-weight: 400; color: var(--strong); font-variation-settings: "DRIP" 95 } /* nothing falls on the text below */
 pre { overflow-x: auto; font-size: 15px; line-height: 1.75; padding: 18px 20px 22px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px }
 pre.css { font-feature-settings: "calt" 0 }
-p code { font-size: .92em; font-feature-settings: "calt" 0; color: var(--strong) }
+p code, figcaption code { font-size: .92em; font-feature-settings: "calt" 0; color: var(--strong) }
+figure { margin: 0 } figcaption { margin-top: 10px; font-size: 15px; color: var(--quiet); max-width: 44em }
+video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 6px; background: #0d090a }
+.frames { display: grid; grid-template-columns: repeat(8, 1fr); font: clamp(60px, 11vw, 122px)/1 var(--mono); font-palette: var(--palette); font-feature-settings: "ss01" }
+.frames span { font-variation-settings: "DRIP" 100, "FALL" var(--at); text-align: center; padding-bottom: calc(1.605em - 1px); border-bottom: 1px solid var(--line) }
 ul { padding-left: 1.1em; display: grid; gap: 8px } li::marker { color: var(--blood) }
 strong { color: var(--strong); font-weight: 600 }
 a { color: var(--strong); text-decoration-color: var(--blood); text-underline-offset: 3px; text-decoration-thickness: 1.5px }
@@ -56,6 +67,7 @@ footer { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--line);
 </style>
 
 <main>
+  <nav><a href="https://github.com/robinbraemer/blood-mono" aria-label="Blood Mono on GitHub" title="Code on GitHub"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a></nav>
   <h1>blood mono</h1>
   <p class="lead">This font highlights Blood code. It also bleeds. There is no JavaScript on this page.</p>
 
@@ -96,6 +108,19 @@ test "a cut bleeds" {
   </section>
 
   <section>
+    <h2>while blood { fall() }</h2>
+    <p>The drops are not drawn. They are frames of a simulation with the density, the viscosity and the surface tension of blood: a drop gathers, its neck gets thin, it tears off, wobbles, and lands on the next line. About 75 moments of it are in the font for each of twelve drops, and the browser fills in the rest.</p>
+    <figure>
+      <div class="frames" role="img" aria-label="The same letter eight times. Its drop hangs, tears off, falls and lands."><span style="--at:46">n</span><span style="--at:52">n</span><span style="--at:53.4">n</span><span style="--at:56">n</span><span style="--at:59.5">n</span><span style="--at:63.5">n</span><span style="--at:67.4">n</span><span style="--at:73">n</span></div>
+      <figcaption>Eight values of <code>FALL</code>, live. The loop runs about seven times slower than real blood.</figcaption>
+    </figure>
+    <figure>
+      <video controls playsinline preload="none" poster="media/blood-mono.png" src="media/blood-mono.mp4" aria-label="Code is typed and starts to bleed. The camera follows one drop until it lands."></video>
+      <figcaption>18 seconds, with sound. The camera follows one drop down to the next line.</figcaption>
+    </figure>
+  </section>
+
+  <section>
     <h2>use it</h2>
     <pre class="css">@font-face {
   font-family: "Blood Mono";
@@ -107,8 +132,8 @@ pre, code, textarea {
   font-palette: light; /* or dark */
   font-variation-settings: "DRIP" 100, "FALL" 30; /* leave out for dry code */
 }</pre>
-    <p>Animate <code>FALL</code> from 0 to 100 and the drops fall.</p>
-    <div class="get"><a href="fonts/BloodMono.woff2" download>Download WOFF2, 99 KB</a><a href="fonts/BloodMono.ttf" download>Download TTF</a><a href="https://github.com/robinbraemer/blood-mono">Code on GitHub</a></div>
+    <p>Animate <code>FALL</code> from 0 to 100 and the drops fall. With <code>line-height: 1.75</code> they land on the next line.</p>
+    <div class="get"><a href="fonts/BloodMono.woff2" download>Download WOFF2, 257 KB</a><a href="fonts/BloodMono.ttf" download>Download TTF</a><a href="https://github.com/robinbraemer/blood-mono">Code on GitHub</a></div>
   </section>
 
   <section>

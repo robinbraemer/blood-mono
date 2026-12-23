@@ -6,7 +6,7 @@ import { mkdir } from "node:fs/promises"
 import { join } from "node:path"
 import { type Score, sound } from "./sound"
 
-const FPS = 60, STILL = 19.5, SPLIT = 4 // browsers that draw at the same time
+const FPS = 60, STILL = 14.9, SPLIT = 4 // browsers that draw at the same time
 const BAR = 87 // what Chrome takes from the height of its window
 const root = join(import.meta.dir, ".."), frames = join(root, "build/frames"), media = join(root, "media")
 const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"

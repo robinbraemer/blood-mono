@@ -1,4 +1,4 @@
-// The sound of the film: a drone, a heart and every drop when it lands, made of sine waves and noise, and real keys.
+// The sound of the film: a drone, a heart, every drop when it lands, and the keys of keys.wav.
 
 const RATE = 48000
 
@@ -97,21 +97,17 @@ function tear(dry: Track, wet: Track, at: number) {
 const STROKES = new Int16Array(await Bun.file(new URL("keys.wav", import.meta.url)).slice(44).arrayBuffer()), LONG = RATE / 4
 
 /**
- * A key goes down and up again. `keys.wav` has 16 strokes of a real keyboard, a quarter of a second each: 14 letters, the
- * space bar and enter. A key always sounds the same, and comes from where it is.
+ * A key goes down and up again. `keys.wav` has 16 soft strokes, a quarter of a second each: 14 letters that differ a
+ * little, the space bar and enter. A key always sounds the same, and comes from where it is.
  */
 function press(dry: Track, wet: Track, at: number, key: string) {
   const rows = ["1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"], row = rows.findIndex((r) => r.includes(key.toLowerCase()))
   const enter = key === "\n", space = key === " ", column = row < 0 ? 9 : rows[row]!.indexOf(key.toLowerCase())
   const pan = enter ? 0.45 : space ? 0 : (column - 4.5) / 12
   const stroke = enter ? 15 : space ? 14 : (row * 5 + column * 3 + 14) % 14
-  const pitch = enter || space ? 1 : 1 + 0.012 * (row - 1), loud = (enter ? 1.15 : 1) * between(0.8, 1)
-  const wave = (t: number) => {
-    const i = t * pitch * RATE, n = Math.floor(i), of = (n: number) => n < LONG ? STROKES[stroke * LONG + n]! / 32768 : 0
-    return of(n) + (i - n) * (of(n + 1) - of(n))
-  }
-  dry.add(at, 0.25, pan, (t) => 0.75 * loud * wave(t))
-  wet.add(at, 0.25, pan, (t) => 0.03 * loud * wave(t))
+  const wave = (t: number) => (STROKES[stroke * LONG + Math.round(t * RATE)] ?? 0) / 32768
+  dry.add(at, 0.249, pan, (t) => 1.2 * wave(t))
+  wet.add(at, 0.249, pan, (t) => 0.04 * wave(t))
 }
 
 function heart(track: Track, at: number, loud: number) {

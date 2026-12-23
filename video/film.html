@@ -17,7 +17,7 @@ textarea { width: 1770px; height: 850px; padding: 0; border: 0; outline: 0; resi
 let CODE = "", times = [], strokes = [], DROPS, ride = []
 const $ = (id) => document.getElementById(id), clamp = (x) => Math.max(0, Math.min(1, x)), ease = (x) => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, x) => a + (b - a) * x
 const glide = (x) => (x = clamp(x), x * x * x * (x * (6 * x - 15) + 10))
-const TYPED = 6.4, BLEEDS = 6.7, NEAR = 11, TEARS = 11.8, CUT = 15.3, END = 19.9, LOOP = 4.6 // seconds, LOOP from one drop to the next
+const TYPED = 2.2, BLEEDS = 2.4, NEAR = 6.4, TEARS = 7.2, CUT = 10.7, END = 15.3, LOOP = 4.6 // seconds, LOOP from one drop to the next
 const INTRO = 1.2 // the film opens with how its end goes on, so it can loop, and its first picture is a good one
 const LEFT = 150, TOP = 230, SIZE = 50, CW = .6 * SIZE, LH = 1.75 * SIZE, BASE = LH / 2 + .355 * SIZE // of the first line, below TOP
 const HEAD = 292, HEAD_LEFT = 110, HEAD_BASE = 88 + .855 * HEAD
@@ -51,23 +51,17 @@ function plan() {
   ride.lands = falls.findIndex((fall) => fall + shift - tears >= touch) * STEP
 }
 
-/**
- * One key after the other. The comment is there already. The first words come letter by letter, slow enough to hear every
- * key, then a key brings a whole word, and it gets faster.
- */
+/** The code is there already, only its end is typed: one key after the other, slow enough to hear each of them. */
 function setup(code, drops) {
   CODE = code; DROPS = drops
-  const first = code.indexOf("\n"), slow = code.indexOf("(", first)
-  const parts = [...code.slice(first, slow).match(/\n|[^]/g), ...code.slice(slow).match(/\n *| *\S+/g)]
+  const first = code.lastIndexOf("return")
   let t = .45, seed = 7
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647
   times = Array(first).fill(0)
-  for (const [i, part] of parts.entries()) {
-    const key = part.trim()[0] ?? part[0]
-    strokes.push({ at: t, key })
-    times.push(...Array(part.length).fill(t))
-    // a hand is not a clock: it rests after a line and before a new word, and speeds up on the way
-    t += (part[0] === "\n" ? 1.7 : parts[i + 1]?.[0] === "\n" ? 1.5 : key === " " ? 1.2 : 1) * (.8 + .4 * rnd()) * mix(1, .75, i / parts.length)
+  for (const [i, key] of [...code.slice(first)].entries()) {
+    strokes.push({ at: t, key }); times.push(t)
+    // a hand is not a clock: it rests before and after a new line, and a little after a word
+    t += (key === "\n" || code[first + i + 1] === "\n" ? 1.5 : key === " " ? 1.2 : 1) * (.8 + .4 * rnd())
   }
   const last = strokes.at(-1).at, fit = (x) => .45 + (x - .45) * (TYPED - .45) / (last - .45)
   times = times.map((x) => x && fit(x)); for (const stroke of strokes) stroke.at = fit(stroke.at)
@@ -78,8 +72,8 @@ function setup(code, drops) {
 function moment(t) {
   if (t >= CUT) return { drip: mix(35, 100, ease((t - CUT) / 1.8)), fall: ((t - CUT) / LOOP * 100 + 8) % 100, x: 0, y: 0, z: 1 }
   const now = ride[Math.round(t / STEP)], out = ease((t - .9) / 2.2), into = glide((t - NEAR + 2.8) / 2.8)
-  // close on the first lines, back to see all of it, then all the way down to one drop, and after it when it falls
-  const far = { x: mix(-90, 0, out), y: mix(-60, 0, out), z: mix(1.25, 1, out) }
+  // close on the last lines, back to see all of it, then all the way down to one drop, and after it when it falls
+  const far = { x: mix(-90, 0, out), y: mix(-250, 0, out), z: mix(1.25, 1, out) }
   const z = far.z * (36 / far.z) ** into * (.5 ** glide((t - TEARS - .2) / 1.5)) * (1.25 ** glide((t - ride.lands + .3) / 1.6))
   // the drop moves on the screen from where it is to the middle, in step with the zoom
   const place = into && (1 / far.z - 1 / z) / (1 / far.z - 1 / 36), k = clamp(place)

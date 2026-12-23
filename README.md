@@ -8,7 +8,7 @@
 
 **Turn the sound on:**
 
-https://github.com/user-attachments/assets/4321bf02-4a44-438c-9a15-248903edeb62
+https://github.com/user-attachments/assets/ffabb0c8-af49-4e12-98d3-fbb902b6adda
 
 - **It is only a font.** No JavaScript, no extra markup. The lexer is inside the file, so it works where no highlighter can reach: in a plain `<textarea>`, while you type.
 - **It is right.** On the source code of Blood itself it agrees with Blood's own grammar on **99.99 % of 139 million characters**.

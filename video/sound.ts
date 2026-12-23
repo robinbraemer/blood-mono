@@ -2,12 +2,13 @@
 
 const RATE = 48000
 
+export interface Key { at: number; key: string }
 export interface Landing { at: number; pan: number; loud: number } // seconds, -1 left to 1 right, 0 to 1
 /**
  * In seconds from the first key: when it starts to bleed, the camera is close, the drop tears off and lands, and the film
  * cuts to the headline. The film loops, and the file starts with the last seconds, the `opening`.
  */
-export interface Score { seconds: number; opening: number; bleeds: number; close: number; tears: number; lands: number; cut: number; keys: number[]; landings: Landing[] }
+export interface Score { seconds: number; opening: number; bleeds: number; close: number; tears: number; lands: number; cut: number; keys: Key[]; landings: Landing[] }
 
 const TAIL = 2.5 // what still sounds after the end is heard at the start
 
@@ -93,6 +94,31 @@ function tear(dry: Track, wet: Track, at: number) {
   wet.add(at, 0.4, 0, (t) => 0.3 * wave(t))
 }
 
+/**
+ * A key of a mechanical keyboard. The switch clicks, the key hits the plate, and the case rings in a few tones that die
+ * within a blink. On the way up it is quieter and higher. A key always sounds the same, and comes from where it is.
+ */
+function press(dry: Track, wet: Track, at: number, key: string) {
+  const rows = ["1234567890-=", "qwertyuiop[]", "asdfghjkl;'", "zxcvbnm,./"], row = rows.findIndex((r) => r.includes(key.toLowerCase()))
+  const enter = key === "\n", space = key === " ", column = row < 0 ? 9 : rows[row]!.indexOf(key.toLowerCase())
+  const pan = enter ? 0.45 : space ? 0 : (column - 4.5) / 12
+  const size = enter ? 0.72 : space ? 0.62 : 1 + 0.035 * ((key.charCodeAt(0) * 7) % 5 - 2) - 0.03 * row // large keys are deeper
+  const loud = (enter ? 1.25 : space ? 1.05 : 1) * between(0.88, 1.06)
+  const hit = (pitch: number, long: number) => {
+    const click = low(5200), body = low(900)
+    return (t: number) => {
+      let y = Math.sin(2 * Math.PI * 128 * pitch * t) * Math.exp(-t / (0.026 * long)) * 0.8
+      for (const [tone, decay, k] of [[297, 0.021, 0.75], [563, 0.012, 0.42], [1130, 0.007, 0.24], [2370, 0.0036, 0.13]] as const) y += Math.sin(2 * Math.PI * tone * pitch * t) * Math.exp(-t / (decay * long)) * k
+      const grit = noise()
+      return (y + click(grit) * Math.exp(-t / 0.0016) * 0.9 + body(grit) * Math.exp(-t / 0.009) * 0.9) * Math.min(1, t / 0.0004)
+    }
+  }
+  const down = hit(size, enter || space ? 1.35 : 1), up = hit(size * 1.42, 0.6), late = between(0.05, 0.062)
+  dry.add(at, 0.2, pan, (t) => 0.55 * loud * down(t))
+  wet.add(at, 0.2, pan, (() => { const again = hit(size, 1); return (t: number) => 0.035 * loud * again(t) })())
+  dry.add(at + late, 0.12, pan, (t) => 0.15 * loud * up(t))
+}
+
 function heart(track: Track, at: number, loud: number) {
   for (const [late, pitch, k] of [[0, 52, 1], [0.24, 61, 0.7]] as const) {
     const muffled = low(300)
@@ -112,7 +138,7 @@ export function sound({ seconds, opening, bleeds, close, tears, lands: hits, cut
       const tension = ramp(t, bleeds, hits) * (t < cut ? 1 : 0.55)
       const held = t < hits ? 1 - ramp(t, hits - 0.3, hits - 0.03) : t < cut ? 0.3 * ramp(t, hits + 0.6, cut) : 0.3 + 0.7 * ramp(t, cut, cut + 0.4) // silence before the drop lands
       const hiss = noise(), air = wind(hiss) - deep(hiss)
-      return held * ramp(t, 0, 1.5) * (1 - ramp(t, seconds, seconds + 1.5)) * (
+      return held * ramp(t, 0, 1.5) * (0.5 + 0.5 * ramp(t, bleeds - 0.3, bleeds + 1)) * (1 - ramp(t, seconds, seconds + 1.5)) * (
         dark(string(36.71 + side * 0.09) * 0.055 + string(73.42 - side * 0.13) * 0.08 + string(77.78 + side * 0.11) * 0.075 * tension) * breath * (0.7 + 0.5 * tension)
         + air * 0.16 * (0.5 + 0.5 * Math.sin(2 * Math.PI * t / 7.1 - 1.2 * side)))
     })
@@ -125,11 +151,7 @@ export function sound({ seconds, opening, bleeds, close, tears, lands: hits, cut
     }
   }
 
-  for (const at of keys) {
-    const click = low(between(2600, 4200)), loud = between(0.11, 0.18), pan = between(-0.25, 0.25)
-    const press = (t: number) => loud * (click(noise()) * Math.exp(-t / 0.005) * 2 + Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t / 0.012) * 0.5)
-    dry.add(at, 0.08, pan, press)
-  }
+  for (const { at, key } of keys) press(dry, wet, at, key)
 
   // the camera rushes in, and air passes while the drop falls
   for (const [from, to, loud] of [[close - 2.7, close - 0.2, 0.5], [tears + 0.2, hits, 0.6]] as const) {
